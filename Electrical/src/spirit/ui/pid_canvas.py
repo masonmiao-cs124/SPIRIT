@@ -6,7 +6,7 @@ from typing import Any
 from nicegui import events
 from nicegui.element import Element
 
-from components import Connection, PidComponent, PidGraph
+from .components import Connection, PidComponent, PidGraph
 
 
 class PidCanvas(Element, component="pid_canvas.js", default_classes="pid-canvas"):

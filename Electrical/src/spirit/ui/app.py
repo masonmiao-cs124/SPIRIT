@@ -5,8 +5,8 @@ from random import uniform
 
 from nicegui import ui
 
-from components import PressureTransducer, SolenoidValve, Tank, Thermocouple, introductory_graph
-from pid_canvas import PidCanvas
+from .components import PressureTransducer, SolenoidValve, Tank, Thermocouple, introductory_graph
+from .pid_canvas import PidCanvas
 
 
 ui.add_css(

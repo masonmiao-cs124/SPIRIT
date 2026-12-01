@@ -23,7 +23,7 @@ from nidaqmx.constants import (
     AcquisitionType,
     LineGrouping,
 )
-from spiritgui import SpiritGui
+from spirit.daq.spiritgui import SpiritGui
 
 # ------------------------------------------------------------- analog input
 # One entry per channel, at the same position in every list: the task's channel order.
