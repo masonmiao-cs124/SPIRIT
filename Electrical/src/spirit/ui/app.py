@@ -54,7 +54,9 @@ ui.add_css(
         stroke-linejoin: round;
         stroke-linecap: square;
         vector-effect: non-scaling-stroke;
-    }
+    }   
+    
+    
     .pid-pipe-pressurant { stroke: #7441c8; }
     .pid-node { cursor: grab; }
     .pid-node-dragging { cursor: grabbing; }
@@ -65,6 +67,7 @@ ui.add_css(
         stroke: #22272b;
         stroke-width: 2.2;
         vector-effect: non-scaling-stroke;
+        
     }
     .pid-valve-body {
         fill: #1f2328;
@@ -154,6 +157,28 @@ ui.add_css(
         font-size: 12px;
         pointer-events: none;
     }
+    .pid-tank{
+        transition: fill 0.2s ease;
+        background-color: black;
+        }
+    .pid-svg:has(.pid-node:hover .pid-tank) .pid-tank {
+        stroke: #0FF758;
+        stroke-width: 3px;
+    }
+    .pid-svg:has(.pid-node:hover .pid-valve-body) .pid-valve-body{
+        stroke: #0F6CF7;
+        stroke-width: 3px;
+    }
+    .pid-svg:has(.pid-node:hover .pid-thermocouple) .pid-thermocouple{
+        stroke: #F72E0F;
+        stroke-width: 3px;
+    }
+    .pid-svg:has(.pid-node:hover .pid-pressure_transducer) .pid-pressure_transducer{
+        stroke: #F70FE4;
+        stroke-width: 3px;
+    }
+    
+
     """,
     shared=True,
 )
@@ -221,12 +246,14 @@ def index() -> None:
                         x=x, y=y, value=0.0, units="psig", notes="Prototype vessel",
                     )
                 canvas_holder["canvas"].add_component(component)
-
+                
+                
+            
             ui.button("Pressure transducer", icon="speed", on_click=lambda: add_component("pressure_transducer")).props("outline")
             ui.button("Thermocouple", icon="device_thermostat", on_click=lambda: add_component("thermocouple")).props("outline")
             ui.button("Solenoid valve", icon="toggle_on", on_click=lambda: add_component("solenoid_valve")).props("outline")
             ui.button("Tank", icon="propane_tank", on_click=lambda: add_component("tank")).props("outline")
-
+            
         canvas = PidCanvas(graph, on_selected=show_selected)
         canvas_holder["canvas"] = canvas
         edit_switch.on_value_change(lambda event: canvas.set_editable(bool(event.value)))
@@ -245,5 +272,6 @@ def index() -> None:
 
 
 if __name__ in {"__main__", "__mp_main__"}:
-    ui.run(title="SPIRIT live P&ID", port=8081, reload=False)
+        ui.run(title="SPIRIT live P&ID", port=8081, reload=True,
+           uvicorn_reload_includes="*.py, *.js")
 
