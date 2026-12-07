@@ -1,14 +1,14 @@
 """Quick checks for the sensor screen backend. No hardware or browser needed.
 
-    python -m pytest tests
+    python -m pytest project_2/tests        (from Electrical/)
 """
 import numpy as np
 import pytest
 from scipy import signal
 
-from spirit.sensors.backend import Ring, load_sensors
-from spirit.sensors.filters import default_spec, design
-from spirit.sensors.limits import ALARM, OK, WARN, LimitMonitor
+from project_2.backend import Ring, load_sensors
+from project_2.filters import default_spec, design
+from project_2.limits import ALARM, OK, WARN, LimitMonitor
 
 
 @pytest.fixture(scope="module")
@@ -76,7 +76,7 @@ def test_lowpass_kills_60hz(sensors):
 
 def test_recorder_writes_csv(tmp_path, monkeypatch, sensors):
     import time
-    from spirit.sensors import backend as b
+    from project_2 import backend as b
     monkeypatch.setattr(b, "RUNS_DIR", tmp_path)
     be = b.Backend(sensors)
     folder = be.recorder.start()

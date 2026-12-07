@@ -27,7 +27,7 @@ from typing import Callable
 
 import numpy as np
 
-ELECTRICAL = Path(__file__).resolve().parents[3]
+ELECTRICAL = Path(__file__).resolve().parents[1]   # this file is Electrical/project_2/backend.py
 CONFIG_PATH = ELECTRICAL / "config" / "channels.toml"
 RUNS_DIR = ELECTRICAL / "runs"
 

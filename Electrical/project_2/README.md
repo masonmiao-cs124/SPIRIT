@@ -3,10 +3,10 @@
 Live plots for every sensor on the cDAQ, grouped by system, with a P&ID that shows which
 system is healthy and which isn't. Runs in a browser, works without hardware.
 
-![sensor screen](../../../documentation/assets/sensor-screen.png)
+![sensor screen](docs/assets/sensor-screen.png)
 
-How to *use* the screen is in [documentation/sensor-screen.md](../../../documentation/sensor-screen.md).
-This file is for working on the code.
+Everything for Project 2 is in this folder. How to *use* the screen, task by task, is in
+[docs/user-guide.md](docs/user-guide.md). This file covers running it, what it does, and working on the code.
 
 ## Run guide
 
@@ -39,8 +39,8 @@ python3 -m venv .venv
 **3. Start it**
 
 ```powershell
-.\.venv\Scripts\python.exe -m spirit.sensors.app      # Windows
-.venv/bin/python -m spirit.sensors.app                 # Mac / Linux
+.\.venv\Scripts\python.exe -m project_2      # Windows
+.venv/bin/python -m project_2                 # Mac / Linux
 ```
 
 Your browser opens http://localhost:8082/sensors. If it doesn't, open that address yourself.
@@ -66,35 +66,35 @@ The header says **Simulated data** while it's on the simulator. A fake hot fire 
 | Problem | Fix |
 | --- | --- |
 | `address already in use` | it's already running somewhere, or use `--port 8090` |
-| `No module named spirit` on a Mac | run `PYTHONPATH=src .venv/bin/python -m spirit.sensors.app` (iCloud hides the file pip uses to find the code) |
+| `No module named project_2` | run the command from inside the `Electrical` folder |
 | Fonts look plain | the fonts come from Google Fonts, so the laptop is offline. Everything still works |
-| A sensor is grey | no data is coming from it. On hardware, check its wiring and channel in `config/channels.toml` |
+| A sensor is grey | no data is coming from it. On hardware, check its wiring and channel in `Electrical/config/channels.toml` |
 
 ## Screenshots
 
 **Main screen.** System boxes on top, plots grouped by system, P&ID and event log on the right.
 
-![main screen](../../../documentation/assets/sensor-screen.png)
+![main screen](docs/assets/sensor-screen.png)
 
 **Focus mode.** Double click a system box to see only that system, big and simple.
 
-![focus mode](../../../documentation/assets/focus-mode.png)
+![focus mode](docs/assets/focus-mode.png)
 
 **P&ID panel.** Click a system and its lines light up, with live readings underneath. The oxidizer feed here is mid-burn.
 
-![P&ID panel](../../../documentation/assets/pid-panel.png)
+![P&ID panel](docs/assets/pid-panel.png)
 
 **Detail view.** Click a big number for calibration, limits, live stats, filters and CSV or PNG download.
 
-![detail view](../../../documentation/assets/detail-view.png)
+![detail view](docs/assets/detail-view.png)
 
 **View menu.** Turn parts of the screen on and off.
 
-![view menu](../../../documentation/assets/view-menu.png)
+![view menu](docs/assets/view-menu.png)
 
 **On a phone.** Everything stacks.
 
-<img src="../../../documentation/assets/phone.png" alt="phone layout" width="300">
+<img src="docs/assets/phone.png" alt="phone layout" width="300">
 
 ## Features
 
@@ -130,7 +130,8 @@ cDAQ or simulator thread
 - **The browser** (`static/bus.js` and the `sx_*.js` components) only draws. Samples arrive as base64
   float32, filters run there on a copy, and one `requestAnimationFrame` loop draws all the plots.
   Nothing is sent per frame.
-- **Config** is all in `config/channels.toml`. No sensor, channel, calibration or limit is hard coded.
+- **Config** is all in [`Electrical/config/channels.toml`](../config/channels.toml), shared with the rest of the
+  electrical code. No sensor, channel, calibration or limit is hard coded here.
 
 ## Files
 
@@ -148,11 +149,13 @@ cDAQ or simulator thread
 | `sx_stream.js` | window and pause buttons, and the entry point for pushed data |
 | `static/bus.js` | browser data store, filters, draw loop, hover highlight, View settings, panel resize |
 | `static/scope.css` | all the styling. Colours and fonts are the variables at the top |
-| `../../../tests/test_sensors.py` | conversion, ring buffer, limits, filters, recorder |
+| `tests/test_sensors.py` | conversion, ring buffer, limits, filters, recorder |
+| `docs/user-guide.md` | how to use the screen, task by task |
+| `docs/assets/` | the screenshots in this README |
 
 ## Adding onto it
 
-**A new sensor.** Add a line under `[sensor]` in `config/channels.toml`:
+**A new sensor.** Add a line under `[sensor]` in `Electrical/config/channels.toml`:
 
 ```toml
 pt_14 = { tag = "PT14-OX-PROP", system = "ox_prop", model = "px309_3kg10v", module = "ni9205",
@@ -196,7 +199,7 @@ module and reads 20 ms blocks. It hasn't been on the bench yet; its docstring li
 Set `SPIRIT_LOG_DIR` to also have DAQmx write raw TDMS files.
 
 **Connecting to the main P&ID (Project 1).** Both screens can run in one process: import
-`spirit.sensors.app` in the P&ID app before `ui.run()` and `/sensors` comes with it. Live values are
+`project_2.app` in the P&ID app before `ui.run()` and `/sensors` comes with it. Live values are
 `get_backend().latest(sid)`, and `/sensors?sensor=pt_13` opens straight into a sensor's detail view.
 
 ### What the GUI needs from the backend
@@ -219,7 +222,7 @@ If `backend.py` gets rewritten, keep these working and the screen won't notice:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install pytest
-.\.venv\Scripts\python.exe -m pytest tests
+.\.venv\Scripts\python.exe -m pytest project_2/tests
 ```
 
 ## Still open

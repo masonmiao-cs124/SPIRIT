@@ -2,7 +2,7 @@
 
 Live data from every sensor on the test stand, grouped by system. This page is for using the
 screen. The step-by-step run guide, screenshots, and how to add to it are in the
-[sensor screen README](../src/spirit/sensors/README.md).
+[Project 2 README](../README.md).
 
 ![sensor screen](assets/sensor-screen.png)
 
@@ -13,7 +13,7 @@ From `Electrical/`:
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[gui]"
-.\.venv\Scripts\python.exe -m spirit.sensors.app
+.\.venv\Scripts\python.exe -m project_2
 ```
 
 Your browser opens http://localhost:8082/sensors. Without `--hardware` it runs on the simulator,
@@ -77,5 +77,5 @@ calibration for that run.
 
 ## Changing sensors or limits
 
-Everything is in [`config/channels.toml`](../config/channels.toml): which channel each sensor is on,
+Everything is in [`Electrical/config/channels.toml`](../../config/channels.toml): which channel each sensor is on,
 its P&ID tag, its system, its calibration, and its warn/alarm limits. Restart the app after editing.

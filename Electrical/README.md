@@ -22,24 +22,24 @@ readings to see live updates. The demo runs without NI hardware.
 
 [P&ID demo screenshot](docs/assets/live_pid_gui.png)
 
-## Run the sensor screen
+## Run the sensor screen (Project 2)
 
 Live plots for every sensor in [channels.toml](config/channels.toml), grouped by
 system, with display filters, latching limit warnings, a P&ID status panel, and
 CSV recording and export. Same install as above, then:
 
 ```powershell
-.\.venv\Scripts\python.exe -m spirit.sensors.app
+.\.venv\Scripts\python.exe -m project_2
 ```
 
 Opens [localhost:8082/sensors](http://localhost:8082/sensors) on the simulator. Add
 `--hardware` to read the real cDAQ. Details are in the
-[sensor screen docs](documentation/sensor-screen.md).
+[Project 2 README](project_2/README.md).
 
 ## Repository guide
 
-- [Application code](src/spirit/) contains the P&ID UI, the [sensor screen](src/spirit/sensors/README.md)
-  and the existing DAQ GUI helper.
+- [Project 2](project_2/) is the sensor screen: code, docs, screenshots and tests all in one folder.
+- [Application code](src/spirit/) contains the P&ID UI and the existing DAQ GUI helper.
 - [Channel configuration](config/channels.toml) records the draft channel map.
   Its placeholder values are for reference. The bench scripts currently define
   their settings in Python.

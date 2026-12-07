@@ -22,11 +22,12 @@ hardware = [
 ]
 
 [project.scripts]
-spirit-sensors = "spirit.sensors.app:main"
+spirit-sensors = "project_2.app:main"
 
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["src", "."]
+include = ["spirit*", "project_2*"]
 
 [tool.setuptools.package-data]
 "spirit.ui" = ["pid_canvas.js"]
-"spirit.sensors" = ["*.js", "static/*"]
+"project_2" = ["*.js", "static/*"]

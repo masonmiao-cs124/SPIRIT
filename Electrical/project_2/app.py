@@ -1,8 +1,8 @@
 """SPIRIT secondary screen: live time plots for every sensor on the cDAQ, grouped by system,
 with the P&ID next to them.
 
-    python -m spirit.sensors.app                 # simulator, opens the browser
-    python -m spirit.sensors.app --hardware      # real cDAQ through backend.py
+    python -m project_2                 # from Electrical/, simulator, opens the browser
+    python -m project_2 --hardware      # real cDAQ through backend.py
 
 Page lives at /sensors. /sensors?sensor=pt_13 opens straight into that sensor's detail view,
 which is how the main P&ID screen can link over here.
@@ -345,7 +345,7 @@ def build_help(close) -> None:
                     ui.label(title).classes("sx-k")
                     ui.label(text).classes("sx-help-text")
         ui.label("Sensor map and limits live in config/channels.toml. "
-                 "Full docs: documentation/sensor-screen.md").classes("sx-help-foot")
+                 "Full docs: project_2/README.md").classes("sx-help-foot")
 
 
 # --------------------------------------------------------------------------- the page
