@@ -266,11 +266,15 @@ class Group:
 
 class SystemBox:
     def __init__(self, screen: "Screen", key: str, name: str, sensors: list[Sensor]):
-        with ui.element("div").classes("sx-sys").props(f'title="Click to show {name} on the P&ID"') as self.el:
+        with ui.element("div").classes("sx-sys").props(
+                f'title="Click to show {name} on the P&ID, double click for focus mode"') as self.el:
             with ui.element("div").classes("sx-sys-head"):
                 ui.label(name).classes("sx-heavy sx-sys-name")
+                button("Focus", None, "sm sx-focus-btn", f"Only {name}, nothing else").on(
+                    "click.stop", lambda: screen.open_focus(key))
                 self.pill = ui.label("Nominal").classes("sx-pill")
             self.el.on("click", lambda: screen.select(key))
+            self.el.on("dblclick", lambda: screen.open_focus(key))
             self.note = ui.label("").classes("sx-sys-note")
             with ui.element("div").classes("sx-chips"):
                 for s in sensors:
@@ -310,6 +314,8 @@ HELP = [
                  "Hover a plot and every plot shows its value at that same moment."),
     ("Systems", "Click anywhere on a system box (or a line on the P&ID) to highlight that system everywhere "
                 "and list its readings. Click it again, or any empty part of the P&ID, to let go."),
+    ("Focus mode", "Double click a system box (or its Focus button) to see only that system: one big tile per "
+                   "sensor with its value, status, plot, limits and last event. Back or Esc to leave."),
     ("Warnings", "Limits are checked on every raw sample, before any filter. A warning that clears on its own "
                  "stays yellow with an Ack button until someone acknowledges it. Ack all clears them all."),
     ("Filters", "LP and HP are 4th order Butterworth, FIR is a windowed low pass. Click the name to switch one "
@@ -370,6 +376,8 @@ class Screen:
         self.read_rows: dict[str, object] = {}
         self.log_dirty = True
         self.panels: dict[str, Panel] = {}
+        self.focus_key: str | None = None
+        self.focus_tiles: dict[str, tuple] = {}
 
         self.build()
         for sid in DEFAULT_ROWS:
@@ -443,6 +451,9 @@ class Screen:
         self.ack_all.set_visibility(False)
         with ui.dialog().props('transition-show="fade" transition-hide="fade"') as self.help_dialog:
             build_help(self.help_dialog.close)
+        with ui.dialog().props('maximized transition-show="fade" transition-hide="fade"') as self.focus_dialog:
+            self.focus_box = ui.element("div").classes("sx-focus")
+        self.focus_dialog.on_value_change(lambda e: None if e.value else self.close_focus())
 
     def export_menu(self) -> None:
         self.menu.clear()
@@ -594,6 +605,75 @@ class Screen:
     def show_help(self) -> None:
         self.help_dialog.open()
 
+    # ---- focus mode: one system, big tiles, nothing else ----------------------
+
+    def open_focus(self, key: str) -> None:
+        if key not in self.systems:
+            return
+        if self.selected != key:
+            self.select(key)
+        self.focus_key = key
+        members = [s for s in self.sensors.values() if s.system == key]
+        for s in members:
+            self.subscribe(s.id)
+        self.focus_tiles = {}
+        self.focus_box.clear()
+        with self.focus_box:
+            with ui.element("div").classes("sx-focus-head"):
+                button("← Back", self.focus_dialog.close, title="Back to everything (Esc)")
+                ui.label(self.systems[key]).classes("sx-heavy sx-focus-title")
+                self.focus_pill = ui.label("").classes("sx-pill")
+                self.focus_note = ui.label("").classes("sx-focus-note")
+                ui.element("div").classes("sx-spacer")
+                ui.label("Esc to leave · Space pauses · 1-4 change the window").classes("sx-focus-hint")
+            # fewer sensors, taller plots, so a small system still fills the screen
+            size = "few" if len(members) <= 3 else "some" if len(members) <= 6 else "many"
+            with ui.element("div").classes(f"sx-focus-grid {size}"):
+                for s in members:
+                    with ui.element("div").classes("sx-ftile").props(f'data-sid="{s.id}"') as tile:
+                        Readout(s, big=True).on("open", lambda sid=s.id: self.open_detail(sid))
+                        Trace(s, axis=True)
+                        with ui.element("div").classes("sx-ffoot"):
+                            text = limits_text(s)
+                            ui.label(text or "no limits set").classes("sx-lim" if text else "sx-lim none")
+                            with ui.element("div").classes("sx-last") as last:
+                                last_text = ui.label("")
+                                ack = button("Ack", lambda sid=s.id: self.ack(sid), "sm warn", "Acknowledge")
+                    self.focus_tiles[s.id] = (tile, last, last_text, ack)
+        self.focus_dialog.open()
+        self.slow_update()
+
+    def close_focus(self) -> None:
+        key, self.focus_key = self.focus_key, None
+        self.focus_tiles = {}
+        self.focus_box.clear()
+        if key:
+            for s in self.sensors.values():
+                if s.system == key:
+                    self.unsubscribe(s.id)
+
+    def update_focus(self, states: dict, latched: dict) -> None:
+        if not self.focus_key or not self.focus_tiles:
+            return
+        counts = {}
+        for sid, (tile, last, last_text, ack) in self.focus_tiles.items():
+            state = states[sid]
+            counts[state] = counts.get(state, 0) + 1
+            set_classes(tile, f"sx-ftile {state}")
+            lat = latched.get(sid)
+            ev = lat or (self.events[sid][-1] if self.events[sid] else None)
+            tag = self.sensors[sid].tag
+            set_text(last_text, f"{clock(ev.t)} {ev.text.removeprefix(tag + ' ')}" if ev else "no limit events")
+            set_classes(last, f"sx-last {state}")
+            ack.set_visibility(lat is not None)
+        worst = max(counts, key=RANK.get)
+        set_text(self.focus_pill, STATE_TEXT[worst])
+        set_classes(self.focus_pill, f"sx-pill {worst}")
+        words = {"alarm": "alarm", "warn": "warning", "latched": "to acknowledge", "stale": "with no data"}
+        bits = [f"{counts[k]} {w}" for k, w in words.items() if counts.get(k)]
+        total = len(self.focus_tiles)
+        set_text(self.focus_note, f"{total} sensors · " + (", ".join(bits) if bits else "all nominal"))
+
     def resort(self, system: str, order: list[str]) -> None:
         others = {k: v for k, v in self.rows.items() if self.sensors[k].system != system}
         self.rows = {**others, **{k: self.rows[k] for k in order}}
@@ -614,7 +694,8 @@ class Screen:
             self.cursors[sid] = backend.cursor_back(sid, BACKFILL_S)
 
     def unsubscribe(self, sid: str) -> None:
-        if sid not in self.rows and sid != self.detail_sid:
+        in_focus = self.focus_key is not None and self.sensors[sid].system == self.focus_key
+        if sid not in self.rows and sid != self.detail_sid and not in_focus:
             self.cursors.pop(sid, None)
 
     # ---- selection, P&ID -----------------------------------------------------
@@ -751,6 +832,7 @@ class Screen:
             row.update(states[sid], latched.get(sid), self.events[sid])
         for sid, el in self.read_rows.items():
             set_classes(el, f"sx-read {states[sid]}")
+        self.update_focus(states, latched)
         if self.log_dirty:
             self.render_log()
 

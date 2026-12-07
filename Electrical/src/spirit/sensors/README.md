@@ -8,26 +8,93 @@ system is healthy and which isn't. Runs in a browser, works without hardware.
 How to *use* the screen is in [documentation/sensor-screen.md](../../../documentation/sensor-screen.md).
 This file is for working on the code.
 
-## Run it
+## Run guide
 
-From `Electrical/`, Python 3.12 or newer:
+You need Python 3.12 or newer (`python --version` to check, python.org to install). No NI hardware
+or drivers are needed to try it, it runs on a built-in simulator.
+
+**1. Get the code** (skip if you already have the repo)
+
+```powershell
+git clone https://github.com/masonmiao-cs124/SPIRIT.git
+cd SPIRIT/Electrical
+```
+
+**2. Install, first time only**
+
+Windows:
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e ".[gui]"
-.\.venv\Scripts\python.exe -m spirit.sensors.app
 ```
 
-Mac/Linux: same thing with `.venv/bin/python`. It opens http://localhost:8082/sensors.
+Mac / Linux:
 
-| Flag | Does |
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -e ".[gui]"
+```
+
+**3. Start it**
+
+```powershell
+.\.venv\Scripts\python.exe -m spirit.sensors.app      # Windows
+.venv/bin/python -m spirit.sensors.app                 # Mac / Linux
+```
+
+Your browser opens http://localhost:8082/sensors. If it doesn't, open that address yourself.
+The header says **Simulated data** while it's on the simulator. A fake hot fire happens every 40 s.
+
+**4. Stop it** with `Ctrl+C` in the terminal. Next time, only step 3.
+
+**On the real test stand**
+
+1. Install the NI-DAQmx driver and check in NI MAX that the chassis shows up as `cDAQ1`.
+2. Close any NI MAX test panels (only one program can use a module at a time).
+3. Install the hardware extras once: `pip install -e ".[gui,hardware]"` (same python as above).
+4. Start it with `--hardware` on the end of the command in step 3.
+
+| Option | Does |
 | --- | --- |
-| `--hardware` | real cDAQ instead of the simulator. Needs `pip install -e ".[gui,hardware]"` and NI-DAQmx |
-| `--port 8090` | different port |
-| `--no-browser` | don't open a tab |
+| `--hardware` | read the real cDAQ instead of the simulator |
+| `--port 8090` | use a different port |
+| `--no-browser` | don't open a browser tab |
 
-If Python says `No module named spirit` on a Mac, run it as
-`PYTHONPATH=src .venv/bin/python -m spirit.sensors.app` (iCloud hides the file pip uses to find the package).
+**If something's off**
+
+| Problem | Fix |
+| --- | --- |
+| `address already in use` | it's already running somewhere, or use `--port 8090` |
+| `No module named spirit` on a Mac | run `PYTHONPATH=src .venv/bin/python -m spirit.sensors.app` (iCloud hides the file pip uses to find the code) |
+| Fonts look plain | the fonts come from Google Fonts, so the laptop is offline. Everything still works |
+| A sensor is grey | no data is coming from it. On hardware, check its wiring and channel in `config/channels.toml` |
+
+## Screenshots
+
+**Main screen.** System boxes on top, plots grouped by system, P&ID and event log on the right.
+
+![main screen](../../../documentation/assets/sensor-screen.png)
+
+**Focus mode.** Double click a system box to see only that system, big and simple.
+
+![focus mode](../../../documentation/assets/focus-mode.png)
+
+**P&ID panel.** Click a system and its lines light up, with live readings underneath. The oxidizer feed here is mid-burn.
+
+![P&ID panel](../../../documentation/assets/pid-panel.png)
+
+**Detail view.** Click a big number for calibration, limits, live stats, filters and CSV or PNG download.
+
+![detail view](../../../documentation/assets/detail-view.png)
+
+**View menu.** Turn parts of the screen on and off.
+
+![view menu](../../../documentation/assets/view-menu.png)
+
+**On a phone.** Everything stacks.
+
+<img src="../../../documentation/assets/phone.png" alt="phone layout" width="300">
 
 ## Features
 
@@ -42,7 +109,9 @@ If Python says `No module named spirit` on a Mac, run it as
 - Export: plotted sensors, last 2 minutes of everything, limit events, last recording, single sensor CSV or PNG
 - Drag to plot and reorder, foldable and draggable cards and panels, resizable side panel
 - View menu to turn parts of the screen on and off, remembered per browser
+- Focus mode: double click a system box to see only that system, one big tile per sensor
 - Built-in help (the `i` button), keyboard shortcuts, works on phone, tablet and big monitors
+- Small animations: the time window bubble, smooth zoom between windows, staggered cards, pulsing warning dots
 - Simulator with a hot fire every 40 s (every third one trips the alarms) so everything can be tested on a laptop
 
 ## How it works

@@ -11,8 +11,9 @@
   --bone-2: rgba(236, 232, 223, 0.74);
   --bone-3: rgba(236, 232, 223, 0.5);
   --bone-4: rgba(236, 232, 223, 0.24);
-  --line: rgba(236, 232, 223, 0.09);
-  --line-2: rgba(236, 232, 223, 0.16);
+  --line: rgba(64, 102, 166, 0.2);     /* dividers, a faint Illinois blue */
+  --line-2: #1c3358;                   /* borders, dark Illinois blue */
+  --line-3: #2a4b80;                   /* hover borders */
 
   /* each status has a light shade (text, dots, lines) and a dark shade (borders, fills) */
   --ok: #8cc79f;          /* sage */
@@ -37,6 +38,8 @@
   --f-mono: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   --gut: clamp(12px, 1.6vw, 28px);
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --pid-w: clamp(420px, 34vw, 640px);
   --r: 8px;
 }
@@ -70,7 +73,7 @@ button { font: inherit; color: inherit; }
   font: 500 10.5px var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--bone-2);
   cursor: pointer; user-select: none; white-space: nowrap; transition: border-color 0.15s, color 0.15s, background 0.15s;
 }
-.sx-btn:hover { border-color: var(--orange-line); color: var(--bone); }
+.sx-btn:hover { border-color: var(--line-3); color: var(--bone); background: var(--blue-bg); }
 .sx-btn.sm { height: 24px; padding: 0 9px; font-size: 9.5px; }
 .sx-btn.warn { border-color: var(--warn-line); color: var(--warn); }
 .sx-btn.warn:hover { background: var(--warn-bg); }
@@ -87,7 +90,7 @@ button { font: inherit; color: inherit; }
   .sx-plots, .sx-side { overflow-y: auto; }
 }
 
-.sx-top { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 14px var(--gut) 12px; border-bottom: 1px solid var(--line); }
+.sx-top { border-bottom-color: var(--line-2) !important; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 14px var(--gut) 12px; border-bottom: 1px solid var(--line); }
 /* Illinois Block I, top left */
 .sx-logo { flex: none; width: 34px; height: 46px; margin: -4px 2px -4px 0; background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%22-6%20-6%20112%20152%22%3E%3Cpath%20d%3D%22M0%2C0%20H100%20V32%20H75%20V108%20H100%20V140%20H0%20V108%20H25%20V32%20H0%20Z%22%20fill%3D%22%23ff5f05%22%20stroke%3D%22%2313294b%22%20stroke-width%3D%229%22%20stroke-linejoin%3D%22miter%22%20paint-order%3D%22stroke%22/%3E%3C/svg%3E") no-repeat center / contain; }
 .sx-title { font-size: 21px; line-height: 1; margin-right: 6px; }
@@ -106,9 +109,16 @@ button { font: inherit; color: inherit; }
 .tb .seg { display: flex; padding: 2px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--ink-2); }
 .tb .seg button { height: 24px; min-width: 38px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; font: 500 10.5px var(--f-mono); color: var(--bone-3); cursor: pointer; }
 .tb .seg button:hover { color: var(--bone); }
-.tb .seg button.on { background: var(--orange); color: #000; }
+.tb .seg { position: relative; }
+.tb .seg button { position: relative; z-index: 1; transition: color 0.25s var(--ease); }
+.tb .seg button.on { background: transparent; color: #000; }
+.tb .seg .seg-pill {
+  position: absolute; top: 2px; bottom: 2px; left: 0; width: 0; border-radius: 4px; background: var(--orange);
+  transition: translate 0.45s var(--spring), width 0.45s var(--spring);
+}
+.tb .seg .seg-pill.pop { animation: sx-bubble 0.45s var(--ease); }
 .tb .btn { height: 30px; min-width: 76px; padding: 0 12px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--ink-2); font: 500 10.5px var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--bone-2); cursor: pointer; }
-.tb .btn:hover { border-color: var(--orange-line); color: var(--bone); }
+.tb .btn:hover { border-color: var(--line-3); color: var(--bone); background: var(--blue-bg); }
 .tb .btn.is-held { border-color: var(--warn-line); color: var(--warn); }
 .tb .clock { font: 500 12px var(--f-mono); letter-spacing: 0.06em; color: var(--bone-2); font-variant-numeric: tabular-nums; }
 .tb .clock.is-held { color: var(--warn); }
@@ -138,7 +148,7 @@ button { font: inherit; color: inherit; }
   border: 1px solid var(--line); background: rgba(11, 12, 14, 0.6);
   font: 500 10px var(--f-mono); color: var(--bone-2); cursor: grab; user-select: none; transition: border-color 0.12s, color 0.12s;
 }
-.sx-chip:hover { border-color: var(--bone-4); color: var(--bone); }
+.sx-chip:hover { border-color: var(--line-3); color: var(--bone); }
 .sx-chip:active { cursor: grabbing; }
 .sx-chip .lv { color: var(--bone-3); font-variant-numeric: tabular-nums; }
 .sx-chip.on { border-color: var(--blue-line); color: var(--bone); }
@@ -460,3 +470,97 @@ html.sx-v-compact .ro-num { font-size: 24px; }
 html.sx-v-compact .ro-bar { margin-top: 8px; }
 html.sx-v-compact .sx-cell-side { gap: 5px; padding-top: 8px; padding-bottom: 8px; }
 html.sx-v-compact .sx-cell-side > .sx-k { display: none; }
+
+/* ---------------------------------------------------------------- focus mode */
+
+.sx-focus-btn { opacity: 0; margin-left: auto; transition: opacity 0.15s, border-color 0.15s, background 0.15s; }
+.sx-sys:hover .sx-focus-btn { opacity: 1; }
+@media (hover: none) { .sx-focus-btn { opacity: 1; } }
+.sx-sys-head .sx-pill { margin-left: 0; }
+
+.sx-focus { min-height: 100vh; width: 100%; background: #000 !important; color: var(--bone); font-family: var(--f-sans); padding: 18px var(--gut) 32px; box-sizing: border-box; }
+.sx-focus-head { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; padding-bottom: 16px; margin-bottom: 18px; border-bottom: 1px solid var(--line-2); }
+.sx-focus-title { font-size: clamp(24px, 2.4vw, 38px); line-height: 1; }
+.sx-focus-title::after { content: ""; display: block; width: 40px; height: 3px; margin-top: 8px; background: var(--orange); }
+.sx-focus-note { font: 400 12px var(--f-mono); color: var(--bone-2); }
+.sx-focus-hint { font: 400 10.5px var(--f-mono); color: var(--bone-3); }
+.sx-focus-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+.sx-ftile {
+  display: flex; flex-direction: column; border: 1px solid var(--line-2); border-radius: 12px; background: #07090c;
+  overflow: hidden; box-shadow: inset 0 3px 0 var(--ok-line); transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.sx-ftile.warn, .sx-ftile.latched { border-color: var(--warn-line); box-shadow: inset 0 3px 0 var(--warn); background: var(--warn-bg); }
+.sx-ftile.alarm { border-color: var(--bad-line); box-shadow: inset 0 3px 0 var(--bad); background: var(--bad-bg); }
+.sx-ftile.stale { box-shadow: inset 0 3px 0 var(--bone-4); }
+.sx-ftile.sx-hl { border-color: var(--line-3); }
+.sx-ftile > .ro { padding: 18px 18px 6px; }
+.sx-ftile .ro .ro-tag { font-size: 17px; }
+.sx-ftile .ro .ro-desc { font-size: 14px; }
+.sx-ftile .ro .ro-num { font-size: 54px; }
+.sx-ftile .ro .ro-unit { font-size: 12px; }
+.sx-ftile > .sx-trace { min-height: 150px; height: 150px; margin-top: 8px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.sx-ffoot { display: flex; flex-direction: column; gap: 6px; padding: 12px 18px 14px; }
+.sx-ffoot .sx-lim { font-size: 11px; }
+.sx-ffoot .sx-last { margin-top: 0; font-size: 11px; }
+.sx-focus-grid.few .sx-ftile > .sx-trace { height: clamp(180px, calc(100vh - 430px), 560px); }
+.sx-focus-grid.some .sx-ftile > .sx-trace { height: clamp(150px, 22vh, 300px); }
+
+/* ---------------------------------------------------------------- micro animations */
+
+@keyframes sx-bubble { 0% { scale: 1 1; } 35% { scale: 1.14 0.82; } 65% { scale: 0.96 1.06; } 100% { scale: 1 1; } }
+@keyframes sx-pop { 0% { scale: 0.86; } 60% { scale: 1.07; } 100% { scale: 1; } }
+@keyframes sx-rise { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+@keyframes sx-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); } 100% { box-shadow: 0 0 0 7px transparent; } }
+@keyframes sx-halo { from { scale: 0.5; opacity: 0; } to { scale: 1; opacity: 1; } }
+
+/* buttons press in */
+.sx-btn, .tb .btn, .tb .seg button, .sx-chip, .sx-fchip .n, .sx-chev, .sx-x { transition-property: border-color, color, background, opacity, transform, translate; }
+.sx-btn:active, .tb .btn:active, .sx-x:active, .sx-chev:active { transform: scale(0.95); transition-duration: 0.08s; }
+.tb .seg button:active { transform: scale(0.92); }
+
+/* chips lift a hair on hover, pop when clicked */
+.sx-chip { transition: border-color 0.15s, color 0.15s, background 0.15s, translate 0.2s var(--spring); }
+.sx-chip:hover { translate: 0 -1px; }
+.sx-chip:active { scale: 0.95; }
+.sx-chip.on { animation: sx-pop 0.35s var(--spring); }
+
+/* a filter switching on pops */
+.sx-fchip.on .n { animation: sx-pop 0.35s var(--spring); }
+
+/* warning and alarm dots send out a soft ring */
+.sx-pill.warn::before, .sx-pill.latched::before, .ro.is-warn .ro-state i, .ro.is-latched .ro-state i { animation: sx-ping 1.8s var(--ease) infinite; }
+.sx-pill.alarm::before, .ro.is-alarm .ro-state i { animation: sx-ping 1s var(--ease) infinite, sx-blink 1s steps(2) infinite; }
+
+/* things arrive one after another instead of all at once */
+.sx-sys, .sx-ftile { animation: sx-rise 0.5s var(--ease) backwards; }
+.sx-sys:nth-child(2), .sx-ftile:nth-child(2) { animation-delay: 0.04s; }
+.sx-sys:nth-child(3), .sx-ftile:nth-child(3) { animation-delay: 0.08s; }
+.sx-sys:nth-child(4), .sx-ftile:nth-child(4) { animation-delay: 0.12s; }
+.sx-sys:nth-child(5), .sx-ftile:nth-child(5) { animation-delay: 0.16s; }
+.sx-sys:nth-child(6), .sx-ftile:nth-child(6) { animation-delay: 0.2s; }
+.sx-sys:nth-child(7), .sx-ftile:nth-child(7) { animation-delay: 0.24s; }
+.sx-sys:nth-child(n+8), .sx-ftile:nth-child(n+8) { animation-delay: 0.28s; }
+.sx-menu-item, .sx-sw-row { animation: sx-rise 0.3s var(--ease) backwards; }
+.sx-menu > :nth-child(2) { animation-delay: 0.03s; }
+.sx-menu > :nth-child(3) { animation-delay: 0.06s; }
+.sx-menu > :nth-child(4) { animation-delay: 0.09s; }
+.sx-menu > :nth-child(5) { animation-delay: 0.12s; }
+.sx-menu > :nth-child(6) { animation-delay: 0.15s; }
+.sx-menu > :nth-child(7) { animation-delay: 0.18s; }
+.sx-menu > :nth-child(n+8) { animation-delay: 0.21s; }
+.sx-read, .sx-help-item { animation: sx-rise 0.35s var(--ease) backwards; }
+.sx-last .sx-btn, .sx-dhead .sx-btn.warn { animation: sx-pop 0.3s var(--spring); }
+
+/* switches and chevrons spring */
+.sx-sw::after { transition: transform 0.35s var(--spring), background 0.2s; }
+.sx-chev::before { transition: transform 0.35s var(--spring), border-color 0.15s; }
+
+/* the hover ring on the P&ID pops in */
+.pid-halo { transform-box: fill-box; transform-origin: center; animation: sx-halo 0.25s var(--spring); }
+
+/* system highlight eases in */
+.sx-sys.selected, .sx-group.selected { transition: box-shadow 0.3s var(--spring), opacity 0.25s, border-color 0.2s, background 0.2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

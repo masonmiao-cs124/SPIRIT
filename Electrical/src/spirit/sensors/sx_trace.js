@@ -2,7 +2,7 @@
 // so Python never sends anything per frame.
 
 const C = {
-  grid: 'rgba(236,232,223,0.055)',
+  grid: 'rgba(96,136,204,0.09)',
   label: 'rgba(236,232,223,0.38)',
   line: '#ECE8DF',
   ghost: 'rgba(147,178,226,0.4)',
@@ -122,7 +122,7 @@ class TraceView {
     ctx.clearRect(0, 0, W, H);
     ctx.font = FONT;
 
-    const win = bus.window, t0 = now - win, t1 = now;
+    const win = bus.viewWindow, t0 = now - win, t1 = now;
     const kx = W / win;
     const top = 10, bottom = H - (P.axis ? 22 : 10);
 

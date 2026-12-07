@@ -154,6 +154,7 @@
     views: new Set(),
     listeners: new Set(),
     window: 10,
+    viewWindow: 10,     // what the plots actually draw, eases toward window so switching zooms smoothly
     paused: false,
     pausedAt: 0,
     hoverX: null,       // 0..1 across the plot width, shared so every trace lines up
@@ -222,9 +223,14 @@
     },
   };
 
-  let frames = 0, fpsStart = performance.now();
+  let frames = 0, fpsStart = performance.now(), lastTs = performance.now();
+  const calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   function frame(ts) {
     frames++;
+    const dt = Math.min(0.1, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const gap = bus.window - bus.viewWindow;
+    bus.viewWindow = calm || Math.abs(gap) < 0.01 ? bus.window : bus.viewWindow + gap * Math.min(1, dt * 11);
     if (ts - fpsStart > 500) {
       bus.fps = (frames * 1000) / (ts - fpsStart);
       frames = 0;

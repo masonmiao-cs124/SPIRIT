@@ -1,7 +1,7 @@
 # Sensor screen: how to use it
 
 Live data from every sensor on the test stand, grouped by system. This page is for using the
-screen. For how it's built and how to add to it, see the
+screen. The step-by-step run guide, screenshots, and how to add to it are in the
 [sensor screen README](../src/spirit/sensors/README.md).
 
 ![sensor screen](assets/sensor-screen.png)
@@ -47,6 +47,7 @@ and the header says **Simulated data**. Add `--hardware` to read the real cDAQ.
 | Plot a sensor | click its chip, its bubble on the P&ID, or its row in the readings list. Or drag a chip into the plots |
 | Remove a plot | the `×` on its row, or click its chip again |
 | Check one system | click anywhere on its box (or its line on the P&ID). Click again, or empty P&ID space, to let go |
+| See only one system | double click its box (or its Focus button). Back or `Esc` to leave |
 | Find a sensor | point at it anywhere and it lights up everywhere else |
 | Read exact values | hover a plot. Every plot shows its value at that same moment |
 | Acknowledge a warning | `Ack` on its row, or `Ack all` in the header |
