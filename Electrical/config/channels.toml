@@ -13,53 +13,89 @@ rate_hz = 1000
 [module.ni9476]                     # digital output, 32 lines
 device = "cDAQ1Mod2"                # slot 2
 
+# Calibration lives on the model so every sensor of that model shares it.
+#   volts/eng:  two-point linear map, volts[0] -> eng[0] and volts[1] -> eng[1]
+#   sensitivity_mv_v/excitation_v/capacity:  bridge sensors (load cells)
+#   tc_type:  thermocouples, DAQmx hands back degC so there's nothing to convert
+#   range:  normal operating range, used for plot scaling and the range bar
+
 [model.tl0024]                      # PerfectPrime TL0024 thermocouple
 tc_type = "T"
 units = "degC"
+range = [-200.0, 260.0]             # type T rating from the datasheet
 
 [model.lc103b_3k]                   # Omega LC103B-3K load cell
 terminal = "differential"           # wires: red supply +, black supply -, green signal +, white signal -
 range_v = [-0.2, 0.2]               # range set by NI DAQmx
 units = "lbf"
+sensitivity_mv_v = 3.0              # datasheet value, swap in the cal cert number
+excitation_v = 10.0                 # measured red-to-black
+capacity = 3000.0
+range = [0.0, 3000.0]
 
 [model.px309_3kg10v]            # Omega PX309-3KG10V pressure transducer
 terminal = "differential"       # wires: red supply +, black supply -, white signal +; black doubles as signal -
 range_v = [-10.0, 10.0]         # range set by NI DAQmx
 units = "psig"
+volts = [0.0, 10.0]             # 0-10 V output over 0-3000 psig
+eng = [0.0, 3000.0]
+range = [0.0, 3000.0]
 
 [model.NOT_CONFIRMED]              # FLOW METER!!!!!!!!!!
 terminal = "differential"
 range_v = [-5.0, 5.0]
+units = "gpm"                      # placeholder until the part is picked
+volts = [0.0, 5.0]
+eng = [0.0, 25.0]
+range = [0.0, 25.0]
+decimals = 2
 
 
 
 
+# Systems group the sensors on screen, in this order. Names follow the fluids P&ID suffixes.
+[system]
+engine = "Engine"
+ox_prop = "Oxidizer feed"
+fu_prop = "Fuel feed"
+ox_prs = "Oxidizer press"
+fu_prs = "Fuel press"
+gn2_act = "GN2 actuation"
+
+# tag: the P&ID tag, this is what the GUI shows and how the P&ID panel finds the sensor
+# system: which [system] above the sensor belongs to
+# label: short description under the tag
+# warn_high / alarm_high / warn_low / alarm_low: limits in engineering units, all optional
+# Limits are placeholders until fluids signs off. PT13 and TC7 are test article sensors
+# that aren't bought yet, they sit on spare channels so the screen has an engine to show.
 [sensor]                        # CHANGE AS YOU WISH names and channels
-tc_01 = { model = "tl0024", module = "ni9213", channel = "ai0" }
-tc_02 = { model = "tl0024", module = "ni9213", channel = "ai1" }
-tc_03 = { model = "tl0024", module = "ni9213", channel = "ai2" }
-tc_04 = { model = "tl0024", module = "ni9213", channel = "ai3" }
-tc_05 = { model = "tl0024", module = "ni9213", channel = "ai4" }
-tc_06 = { model = "tl0024", module = "ni9213", channel = "ai5" }
-lc_thrust = { model = "lc103b_3k", module = "ni9205", channel = "ai1" }
-pt_01 = { model = "px309_3kg10v", module = "ni9205", channel = "ai0" }
-pt_02 = { model = "px309_3kg10v", module = "ni9205", channel = "ai2" }
-pt_03 = { model = "px309_3kg10v", module = "ni9205", channel = "ai3" }
-pt_04 = { model = "px309_3kg10v", module = "ni9205", channel = "ai4" }
-pt_05 = { model = "px309_3kg10v", module = "ni9205", channel = "ai5" }
-pt_06 = { model = "px309_3kg10v", module = "ni9205", channel = "ai6" }
-pt_07 = { model = "px309_3kg10v", module = "ni9205", channel = "ai7" }
-pt_08 = { model = "px309_3kg10v", module = "ni9205", channel = "ai16" }
-pt_09 = { model = "px309_3kg10v", module = "ni9205", channel = "ai17" }
-pt_10 = { model = "px309_3kg10v", module = "ni9205", channel = "ai18" }
-pt_11 = { model = "px309_3kg10v", module = "ni9205", channel = "ai19" }
-pt_12 = { model = "px309_3kg10v", module = "ni9205", channel = "ai20" }
-fm_01 = { model = "NOT_CONFIRMED", module = "ni9205", channel = "ai21" }
-fm_02 = { model = "NOT_CONFIRMED", module = "ni9205", channel = "ai22" }
+tc_01 = { tag = "TC1-OX-PROP", system = "ox_prop", model = "tl0024", module = "ni9213", channel = "ai0", label = "Ox tank lower", warn_high = -150.0 }
+tc_02 = { tag = "TC2-OX-PROP", system = "ox_prop", model = "tl0024", module = "ni9213", channel = "ai1", label = "Ox tank upper", warn_high = -140.0 }
+tc_03 = { tag = "TC3-FU-PROP", system = "fu_prop", model = "tl0024", module = "ni9213", channel = "ai2", label = "Fuel tank lower" }
+tc_04 = { tag = "TC4-FU-PROP", system = "fu_prop", model = "tl0024", module = "ni9213", channel = "ai3", label = "Fuel tank upper" }
+tc_05 = { tag = "TC5-OX-PROP", system = "ox_prop", model = "tl0024", module = "ni9213", channel = "ai4", label = "Ox feed line" }
+tc_06 = { tag = "TC6-FU-PROP", system = "fu_prop", model = "tl0024", module = "ni9213", channel = "ai5", label = "Fuel feed line" }
+tc_07 = { tag = "TC7-ENG", system = "engine", model = "tl0024", module = "ni9213", channel = "ai6", label = "Nozzle exterior", warn_high = 200.0, alarm_high = 240.0 }
+lc_thrust = { tag = "LC1-ENG", system = "engine", model = "lc103b_3k", module = "ni9205", channel = "ai1", label = "Thrust", warn_high = 1250.0, alarm_high = 1400.0 }
+pt_01 = { tag = "PT1-OX-PRS", system = "ox_prs", model = "px309_3kg10v", module = "ni9205", channel = "ai0", label = "Ox GN2 bottle", warn_low = 1500.0, warn_high = 2950.0 }
+pt_02 = { tag = "PT2-OX-PRS", system = "ox_prs", model = "px309_3kg10v", module = "ni9205", channel = "ai2", label = "Ox regulator out", warn_high = 650.0, alarm_high = 700.0 }
+pt_03 = { tag = "PT3-FU-PRS", system = "fu_prs", model = "px309_3kg10v", module = "ni9205", channel = "ai3", label = "Fuel GN2 bottle", warn_low = 1500.0, warn_high = 2950.0 }
+pt_04 = { tag = "PT4-FU-PRS", system = "fu_prs", model = "px309_3kg10v", module = "ni9205", channel = "ai4", label = "Fuel regulator out", warn_high = 650.0, alarm_high = 700.0 }
+pt_05 = { tag = "PT5-GN2-ACT", system = "gn2_act", model = "px309_3kg10v", module = "ni9205", channel = "ai5", label = "Actuation bottle", warn_low = 1000.0 }
+pt_06 = { tag = "PT6-GN2-ACT", system = "gn2_act", model = "px309_3kg10v", module = "ni9205", channel = "ai6", label = "Actuation regulator out", warn_low = 90.0, warn_high = 160.0 }
+pt_07 = { tag = "PT7-OX-PROP", system = "ox_prop", model = "px309_3kg10v", module = "ni9205", channel = "ai7", label = "Ox tank ullage", warn_high = 600.0, alarm_high = 650.0 }
+pt_08 = { tag = "PT8-FU-PROP", system = "fu_prop", model = "px309_3kg10v", module = "ni9205", channel = "ai16", label = "Fuel tank ullage", warn_high = 600.0, alarm_high = 650.0 }
+pt_09 = { tag = "PT9-OX-PROP", system = "ox_prop", model = "px309_3kg10v", module = "ni9205", channel = "ai17", label = "Ox feed line", warn_high = 650.0 }
+pt_10 = { tag = "PT10-FU-PROP", system = "fu_prop", model = "px309_3kg10v", module = "ni9205", channel = "ai18", label = "Fuel feed line", warn_high = 650.0 }
+pt_11 = { tag = "PT11-OX-PROP", system = "ox_prop", model = "px309_3kg10v", module = "ni9205", channel = "ai19", label = "Ox injector inlet", warn_high = 480.0, alarm_high = 520.0 }
+pt_12 = { tag = "PT12-FU-PROP", system = "fu_prop", model = "px309_3kg10v", module = "ni9205", channel = "ai20", label = "Fuel injector inlet", warn_high = 480.0, alarm_high = 520.0 }
+pt_13 = { tag = "PT13-ENG", system = "engine", model = "px309_3kg10v", module = "ni9205", channel = "ai23", label = "Chamber", warn_high = 330.0, alarm_high = 360.0 }
+fm_01 = { tag = "FM1-OX-PROP", system = "ox_prop", model = "NOT_CONFIRMED", module = "ni9205", channel = "ai21", label = "Ox flow" }
+fm_02 = { tag = "FM2-FU-PROP", system = "fu_prop", model = "NOT_CONFIRMED", module = "ni9205", channel = "ai22", label = "Fuel flow" }
 
 
 
-[valve]                         
+[valve]
 sv_01 = { module = "ni9476", line = "port0/line0", normally = "closed", safe_state = "closed" }
 sv_02 = { module = "ni9476", line = "port0/line1", normally = "closed", safe_state = "closed" }
 sv_03 = { module = "ni9476", line = "port0/line2", normally = "closed", safe_state = "closed" }
