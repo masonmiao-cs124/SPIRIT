@@ -1,0 +1,163 @@
+# Sensor screen (Project 2)
+
+Live plots for every sensor on the cDAQ, grouped by system, with a P&ID that shows which
+system is healthy and which isn't. Runs in a browser, works without hardware.
+
+![sensor screen](../../../documentation/assets/sensor-screen.png)
+
+How to *use* the screen is in [documentation/sensor-screen.md](../../../documentation/sensor-screen.md).
+This file is for working on the code.
+
+## Run it
+
+From `Electrical/`, Python 3.12 or newer:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[gui]"
+.\.venv\Scripts\python.exe -m spirit.sensors.app
+```
+
+Mac/Linux: same thing with `.venv/bin/python`. It opens http://localhost:8082/sensors.
+
+| Flag | Does |
+| --- | --- |
+| `--hardware` | real cDAQ instead of the simulator. Needs `pip install -e ".[gui,hardware]"` and NI-DAQmx |
+| `--port 8090` | different port |
+| `--no-browser` | don't open a tab |
+
+If Python says `No module named spirit` on a Mac, run it as
+`PYTHONPATH=src .venv/bin/python -m spirit.sensors.app` (iCloud hides the file pip uses to find the package).
+
+## Features
+
+- Live time plots at full rate (1 kHz pressure and thrust, 10 Hz thermocouples), 5/10/30/60 s windows
+- Sensors grouped into systems (engine, oxidizer feed, fuel feed, oxidizer press, fuel press, GN2 actuation)
+- System boxes that go green / yellow / red, with the problem written out in words
+- P&ID side panel in the same layout as the fluids P&ID, coloured by system status, animated while flowing
+- Warn and alarm limits checked on every raw sample, with hysteresis, latched until acknowledged
+- Display filters per sensor: low pass, high pass, FIR. They never touch the stored data
+- Detail view per sensor: calibration, operating range, live stats, tare for the load cell
+- Record button: every sample of every sensor to CSV, plus events and calibration
+- Export: plotted sensors, last 2 minutes of everything, limit events, last recording, single sensor CSV or PNG
+- Drag to plot and reorder, foldable and draggable cards and panels, resizable side panel
+- View menu to turn parts of the screen on and off, remembered per browser
+- Built-in help (the `i` button), keyboard shortcuts, works on phone, tablet and big monitors
+- Simulator with a hot fire every 40 s (every third one trips the alarms) so everything can be tested on a laptop
+
+## How it works
+
+```
+cDAQ or simulator thread
+  └─ backend.write()           volts -> engineering units, into a ring buffer per sensor (120 s)
+       ├─ limits.LimitMonitor  checks every block at full rate, before any filtering
+       ├─ backend.Recorder     queues blocks, a writer thread turns them into CSV
+       └─ app.Screen.push()    30x a second per browser tab, only the new samples
+            └─ static/bus.js   the browser's copy of the data, filters, one draw loop for every plot
+```
+
+- **Python** (`app.py`) builds the page with NiceGUI and owns everything that matters: which sensors
+  are plotted, limit states, recording, export.
+- **The browser** (`static/bus.js` and the `sx_*.js` components) only draws. Samples arrive as base64
+  float32, filters run there on a copy, and one `requestAnimationFrame` loop draws all the plots.
+  Nothing is sent per frame.
+- **Config** is all in `config/channels.toml`. No sensor, channel, calibration or limit is hard coded.
+
+## Files
+
+| File | What's in it |
+| --- | --- |
+| `app.py` | the page: header, system boxes, plot cards, side panels, detail view, record, export, help text |
+| `backend.py` | config loading, ring buffers, NI-DAQmx reader, simulator, CSV recorder. **Owner: Myles** |
+| `limits.py` | warn/alarm checks, hysteresis, latching, the event list |
+| `filters.py` | filter design with scipy (the browser runs them) |
+| `widgets.py` | Python side of each browser component |
+| `sx_trace.js` | one scrolling plot |
+| `sx_readout.js` | the big dot-matrix number and range bar |
+| `sx_pid.js` | the P&ID drawing |
+| `sx_live.js` | small live numbers in chips and lists |
+| `sx_stream.js` | window and pause buttons, and the entry point for pushed data |
+| `static/bus.js` | browser data store, filters, draw loop, hover highlight, View settings, panel resize |
+| `static/scope.css` | all the styling. Colours and fonts are the variables at the top |
+| `../../../tests/test_sensors.py` | conversion, ring buffer, limits, filters, recorder |
+
+## Adding onto it
+
+**A new sensor.** Add a line under `[sensor]` in `config/channels.toml`:
+
+```toml
+pt_14 = { tag = "PT14-OX-PROP", system = "ox_prop", model = "px309_3kg10v", module = "ni9205",
+          channel = "ai24", label = "Ox pump inlet", warn_high = 600.0 }
+```
+
+It shows up in its system box, the plots, the recorder and the exports with no code changes.
+To put it on the P&ID, add its tag's first part to `POS` in `sx_pid.js`:
+`PT14: [x, y, pipe_x, pipe_y, 'r']` (bubble centre, where its stub meets the pipe, label side).
+To give it a realistic simulator signal, add it to `_PROFILES` in `backend.py`, otherwise it gets a flat noisy line.
+
+**A new sensor model.** Add a `[model.<name>]` block. Use `volts`/`eng` for anything linear,
+`sensitivity_mv_v`/`excitation_v`/`capacity` for a bridge, or `tc_type` for a thermocouple. Something
+else (a lookup table, a polynomial) goes in `Sensor.to_eng()` and `load_sensors()` in `backend.py`.
+
+**A new system.** Add it under `[system]` in `channels.toml` and point sensors at it. Its box and plot
+card appear automatically. For the P&ID, add its lines to `PIPES` in `sx_pid.js` keyed by the same
+system name, and a tank to `TANKS` or a label to `CAPTIONS` if it needs one.
+
+**Different limits.** `warn_high`, `alarm_high`, `warn_low`, `alarm_low` on the sensor line. How far a
+value has to come back before a warning clears is `DEADBAND` in `limits.py`.
+
+**A new filter type.** Return another stage from `design()` in `filters.py`: `{"kind": "sos", "sos": ...}`
+for IIR or `{"kind": "fir", "taps": ..., "delay": ...}` for FIR. The browser already runs both. Add
+its default to `default_spec()` and a chip to the list in `FilterCell` in `app.py`.
+
+**A new View switch.** Add the key to `VIEW` in `static/bus.js`, a row to `view_menu()` in `app.py`,
+and two CSS rules in `scope.css`: what it hides (`html:not(.sx-v-<key>) ...`) and its switch's on state
+(copy one of the `html.sx-v-...` lines).
+
+**Something in the detail view.** `open_detail()` in `app.py`. Use `kv("Name", "value")` for another
+row in a column, and update it in `update_stats()` if it's live.
+
+**Colours and fonts.** The variables at the top of `scope.css`: each status has a light shade (text, lines)
+and a dark shade (borders, fills), Illinois orange is for accents only, Illinois blue means selected or
+plotted. The plot colours are `C` at the top of `sx_trace.js`, the P&ID status colours are `COLOR` in
+`sx_pid.js`. Fonts are Archivo, Doto and Martian Mono from Google Fonts; offline it falls back to system fonts.
+
+**Real hardware.** Start with `--hardware`. `DaqmxSource` in `backend.py` makes one continuous task per
+module and reads 20 ms blocks. It hasn't been on the bench yet; its docstring lists what to check.
+Set `SPIRIT_LOG_DIR` to also have DAQmx write raw TDMS files.
+
+**Connecting to the main P&ID (Project 1).** Both screens can run in one process: import
+`spirit.sensors.app` in the P&ID app before `ui.run()` and `/sensors` comes with it. Live values are
+`get_backend().latest(sid)`, and `/sensors?sensor=pt_13` opens straight into a sensor's detail view.
+
+### What the GUI needs from the backend
+
+If `backend.py` gets rewritten, keep these working and the screen won't notice:
+
+| Call | Returns |
+| --- | --- |
+| `get_backend()` | the shared `Backend` |
+| `backend.sensors`, `backend.systems` | what's in channels.toml |
+| `backend.read_since(sid, cursor)` | `(times, values, next_cursor)` |
+| `backend.cursor_back(sid, seconds)` | cursor that replays the last N seconds |
+| `backend.window(sid, seconds)` | `(times, eng, raw)` |
+| `backend.latest(sid)` | `(time, eng, raw)` or `None` |
+| `backend.tare(sid)` | new zero offset in volts |
+| `backend.recorder.start()` / `.stop()` | the run folder |
+| `backend.add_listener(fn)` | calls `fn(sensor, times, raw, eng)` for every block |
+
+## Tests
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install pytest
+.\.venv\Scripts\python.exe -m pytest tests
+```
+
+## Still open
+
+- Bench test `DaqmxSource` on the real chassis
+- Real limits and labels from fluids (the current ones are placeholders)
+- Flow meter part and calibration
+- PT13-ENG and TC7-ENG are test article sensors on spare channels until those parts are bought
+- Valve states on the P&ID once the digital outputs go through the backend
+- Remembering card order and plotted sensors between reloads (View settings and panel width already are)
